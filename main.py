@@ -57,7 +57,28 @@ def anna_reply(message, memory, profile):
                 "- what do you remember\n"
                 "- forget 1 (any note number)\n"
                 "- time or date\n"
+                "- calculate 12 * 5\n"
                 "- exit")
+
+    elif message.startswith("calculate "):
+        try:
+            first, sign, second = message[10:].split()
+            a, b = float(first), float(second)
+            if sign == "+":
+                result = a + b
+            elif sign == "-":
+                result = a - b
+            elif sign == "*":
+                result = a * b
+            elif sign == "/":
+                result = a / b
+            else:
+                return "Use +, -, * or /"
+            return f"The answer is {result:.10g}"
+        except ZeroDivisionError:
+            return "I can't divide by zero."
+        except ValueError:
+            return "Type it like this: calculate 12 * 5"
 
     elif message.startswith("my name is "):
         name = message.replace("my name is ", "", 1).strip().title()
