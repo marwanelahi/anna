@@ -1,51 +1,32 @@
 import asyncio
-import os
 import subprocess
-import tempfile
 
 import edge_tts
 
-
 VOICE = "en-US-AvaNeural"
+PLAYER = ["ffplay", "-nodisp", "-autoexit", "-fflags", "nobuffer", "-probesize", "32", "-analyzeduration", "0", "-loglevel", "error", "-i", "pipe:0"]
 
 
-async def generate_speech(text, output_file):
-    communicator = edge_tts.Communicate(
-        text,
-        VOICE
-    )
-    await communicator.save(output_file)
+async def stream_speech(text):
+    communicator = edge_tts.Communicate(text, VOICE)
+    player = None
+    try:
+        async for chunk in communicator.stream():
+            if chunk["type"] == "audio":
+                if player is None:
+                    player = subprocess.Popen(PLAYER, stdin=subprocess.PIPE)
+                player.stdin.write(chunk["data"])
+                player.stdin.flush()
+    finally:
+        if player:
+            player.stdin.close()
+            player.wait()
 
 
 def speak(text):
     if not text.strip():
         return
-
-    audio_file = None
-
     try:
-        with tempfile.NamedTemporaryFile(
-            suffix=".mp3",
-            delete=False
-        ) as temp:
-            audio_file = temp.name
-
-        asyncio.run(generate_speech(text, audio_file))
-
-        subprocess.run(
-            [
-                "ffplay",
-                "-nodisp",
-                "-autoexit",
-                "-loglevel", "error",
-                audio_file
-            ],
-            check=True
-        )
-
+        asyncio.run(stream_speech(text))
     except Exception as error:
         print(f"[Anna's voice error: {error}]")
-
-    finally:
-        if audio_file and os.path.exists(audio_file):
-            os.remove(audio_file)
