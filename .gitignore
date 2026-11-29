@@ -3,3 +3,7 @@ data/
 memories.json
 history.txt
 .env
+
+logs/
+__pycache__/
+*.mp3

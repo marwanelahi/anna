@@ -1,3 +1,4 @@
+from app.voice import speak
 import json
 from datetime import datetime
 
@@ -138,12 +139,14 @@ def main():
     print(f"Anna: Hello {profile['name']}! I'm happy to see you.")
     print("Anna: I've loaded your personal profile.")
     print("Anna: Let's talk! Type 'exit' to close me.\n")
+    speak("Hello Marwan! I am Anna. It is lovely to see you!")
 
     while True:
         user_message = input("Marwan: ")
 
         if user_message.lower().strip() == "exit":
             print("Anna: Goodbye! Talk to you soon.")
+            speak("Goodbye! Talk to you soon.")
             break
 
         if not user_message.strip():
@@ -153,6 +156,7 @@ def main():
         response = anna_reply(user_message, memory, profile)
         save_memory(memory)
         print(f"Anna: {response}\n")
+        speak(response)
 
 
 if __name__ == "__main__":
