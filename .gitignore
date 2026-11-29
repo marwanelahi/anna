@@ -1,0 +1,5 @@
+.venv/
+data/
+memories.json
+history.txt
+.env
