@@ -51,6 +51,14 @@ def anna_reply(message, memory, profile):
     elif "thank" in message:
         return "You're welcome, Marwan!"
 
+    elif message == "help":
+        return ("You can type:\n"
+                "- remember that ...\n"
+                "- what do you remember\n"
+                "- forget 1 (any note number)\n"
+                "- time or date\n"
+                "- exit")
+
     elif message.startswith("my name is "):
         name = message.replace("my name is ", "", 1).strip().title()
         memory["user_name"] = name
