@@ -1,7 +1,21 @@
+from app.brain import ask_openai
 from app.voice import speak
+import queue
+import threading
+import re
 import json
 from datetime import datetime
 
+def speak_streamed_response(text_queue):
+    while True:
+        sentence = text_queue.get()
+
+        if sentence is None:
+            text_queue.task_done()
+            break
+
+        speak(sentence)
+        text_queue.task_done()
 
 def load_memory():
     try:
@@ -21,8 +35,9 @@ def load_profile():
         return json.load(file)
 
 
-def anna_reply(message, memory, profile):
-    message = message.lower().strip()
+def anna_reply(message, memory, profile, history, text_queue, stream_state):
+    original_message = message.strip()
+    message = original_message.lower()
     education = profile["education"]
     project = profile["final_year_project"]
 
@@ -126,12 +141,46 @@ def anna_reply(message, memory, profile):
         return "Goodbye! I'll be here whenever you need me."
 
     else:
-        return "I'm still learning, but tell me more! I want to understand."
+        try:
+            def receive_text(content):
+                if not stream_state["streamed"]:
+                    print("Anna: ", end="", flush=True)
+                    stream_state["streamed"] = True
+                print(content, end="", flush=True)
+                stream_state["buffer"] += content
 
+                parts = re.split(r'(?<=[.!?])\s+', stream_state["buffer"])
+
+                if len(parts) > 1:
+                    for sentence in parts[:-1]:
+                        if sentence.strip():
+                            text_queue.put(sentence.strip())
+
+                    stream_state["buffer"] = parts[-1]
+
+            reply = ask_openai(
+                original_message,
+                history,
+                on_text=receive_text
+            )
+
+            if stream_state["buffer"].strip():
+                text_queue.put(stream_state["buffer"].strip())
+                stream_state["buffer"] = ""
+
+            return reply
+
+        except Exception as error:
+            print(f"[Anna's AI error: {type(error).__name__}]")
+            return "I'm having trouble reaching my AI brain right now. Please try again."
 
 def main():
     profile = load_profile()
     memory = load_memory()
+    history = []
+    text_queue = queue.Queue()
+    stream_state = {"streamed": False, "buffer": ""}
+    voice_worker = threading.Thread(target=speak_streamed_response, args=(text_queue,), daemon=True)
 
     print("\n================================")
     print("       ANNA AI ASSISTANT")
@@ -140,11 +189,14 @@ def main():
     print("Anna: I've loaded your personal profile.")
     print("Anna: Let's talk! Type 'exit' to close me.\n")
     speak("Hello Marwan! I am Anna. It is lovely to see you!")
+    voice_worker.start()
 
     while True:
         user_message = input("Marwan: ")
 
         if user_message.lower().strip() == "exit":
+            text_queue.put(None)
+            voice_worker.join()
             print("Anna: Goodbye! Talk to you soon.")
             speak("Goodbye! Talk to you soon.")
             break
@@ -153,11 +205,20 @@ def main():
             print("Anna: You haven't said anything yet!")
             continue
 
-        response = anna_reply(user_message, memory, profile)
-        save_memory(memory)
-        print(f"Anna: {response}\n")
-        speak(response)
+        stream_state["streamed"] = False
+        stream_state["buffer"] = ""
 
+        response = anna_reply(user_message, memory, profile, history, text_queue, stream_state)
+        history.append({"role": "user", "content": user_message})
+        history.append({"role": "assistant", "content": response})
+        history = history[-12:]
+        save_memory(memory)
+        if not stream_state["streamed"]:
+            print(f"Anna: {response}\n")
+        else:
+            print()
+        if not stream_state["streamed"]:
+            speak(response)
 
 if __name__ == "__main__":
     main()

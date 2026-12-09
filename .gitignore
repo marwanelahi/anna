@@ -8,3 +8,19 @@ logs/
 __pycache__/
 *.mp3
 cache/
+
+# Python temporary and test files
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local environment and secrets
+.env.*
+!.env.example
