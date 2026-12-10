@@ -1,9 +1,4 @@
-from openai import OpenAI
-from dotenv import load_dotenv
-
-load_dotenv()
-
-client = OpenAI()
+from app.providers.openai_provider import OpenAIProvider
 
 MODEL = "gpt-4.1-mini"
 
@@ -26,34 +21,13 @@ Your purpose:
 - Keep replies conversational and not unnecessarily long.
 """
 
+provider = OpenAIProvider(model=MODEL)
+
 
 def ask_openai(message, history=None, on_text=None):
     if history is None:
         history = []
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT}
-    ]
+    messages = history + [{"role": "user", "content": message}]
 
-    messages.extend(history)
-    messages.append({"role": "user", "content": message})
-
-    stream = client.chat.completions.create(
-        model=MODEL,
-        messages=messages,
-        max_completion_tokens=500,
-        stream=True
-    )
-
-    full_reply = ""
-
-    for chunk in stream:
-        content = chunk.choices[0].delta.content
-
-        if content:
-            full_reply += content
-
-            if on_text:
-                on_text(content)
-
-    return full_reply.strip()
+    return provider.generate(SYSTEM_PROMPT, messages, on_text=on_text)
