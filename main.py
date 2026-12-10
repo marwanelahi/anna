@@ -1,5 +1,5 @@
 from app.brain import ask_openai
-from app.voice import speak
+from app.voice_background import speak, prepare, play_prepared
 import queue
 import threading
 import re
@@ -14,7 +14,7 @@ def speak_streamed_response(text_queue):
             text_queue.task_done()
             break
 
-        speak(sentence)
+        play_prepared(sentence)
         text_queue.task_done()
 
 def load_memory():
@@ -154,7 +154,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
                 if len(parts) > 1:
                     for sentence in parts[:-1]:
                         if sentence.strip():
-                            text_queue.put(sentence.strip())
+                            text_queue.put(prepare(sentence.strip()))
 
                     stream_state["buffer"] = parts[-1]
 
@@ -165,7 +165,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
             )
 
             if stream_state["buffer"].strip():
-                text_queue.put(stream_state["buffer"].strip())
+                text_queue.put(prepare(stream_state["buffer"].strip()))
                 stream_state["buffer"] = ""
 
             return reply
