@@ -1,0 +1,7 @@
+{
+    "model": "gpt-4.1-mini",
+    "voice": "en-US-AvaNeural",
+    "max_reply_tokens": 500,
+    "history_messages": 12,
+    "notes_sent_to_ai": 30
+}

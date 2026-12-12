@@ -1,6 +1,7 @@
 from app.providers.openai_provider import OpenAIProvider
+from app.settings import settings
 
-MODEL = "gpt-4.1-mini"
+MODEL = settings["model"]
 
 SYSTEM_PROMPT = """
 You are Anna, a friendly female personal AI assistant.
@@ -24,14 +25,14 @@ Your purpose:
 - Keep replies conversational and not unnecessarily long.
 """
 
-provider = OpenAIProvider(model=MODEL)
+provider = OpenAIProvider(model=MODEL, max_reply_tokens=settings["max_reply_tokens"])
 
 
 def build_system_prompt(notes=None):
     if not notes:
         return SYSTEM_PROMPT
 
-    note_lines = "\n".join("- " + note for note in notes[-30:])
+    note_lines = "\n".join("- " + note for note in notes[-settings["notes_sent_to_ai"]:])
 
     return (
         SYSTEM_PROMPT
