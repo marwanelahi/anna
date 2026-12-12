@@ -161,7 +161,8 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
             reply = ask_openai(
                 original_message,
                 history,
-                on_text=receive_text
+                on_text=receive_text,
+                notes=memory["notes"]
             )
 
             if stream_state["buffer"].strip():
