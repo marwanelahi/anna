@@ -35,6 +35,24 @@ def load_profile():
         return json.load(file)
 
 
+TIME_PHRASES = {
+    "time", "the time", "current time", "what time is it", "what is the time",
+    "what's the time", "tell me the time", "time now", "what time is it now",
+}
+
+DATE_PHRASES = {
+    "date", "today", "the date", "current date", "today's date",
+    "what is the date", "what's the date", "what is today's date",
+    "what's today's date", "what day is it", "what day is it today",
+    "what is today", "tell me the date",
+}
+
+
+def is_exact(message, phrases):
+    cleaned = message.replace("\u2019", "'").strip(" ?!.")
+    return cleaned in phrases
+
+
 def anna_reply(message, memory, profile, history, text_queue, stream_state):
     original_message = message.strip()
     message = original_message.lower()
@@ -64,7 +82,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
             return f"I forgot: {removed}"
         return "Type forget and a note number, like: forget 1"
 
-    elif "thank" in message:
+    elif "thank" in message and len(message.split()) <= 4:
         return "You're welcome, Marwan!"
 
     elif message == "help":
@@ -131,10 +149,10 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
     elif "how are you" in message:
         return "I'm doing great! How about you?"
 
-    elif "time" in message:
+    elif is_exact(message, TIME_PHRASES):
         return datetime.now().strftime("It's %I:%M %p.")
 
-    elif "date" in message or "today" in message:
+    elif is_exact(message, DATE_PHRASES):
         return datetime.now().strftime("Today is %A, %d %B %Y.")
 
     elif message in ["bye", "goodbye"]:
