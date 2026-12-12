@@ -1,4 +1,5 @@
 from app.brain import ask_openai
+from app.settings import settings
 from app.voice_background import speak, prepare, play_prepared
 import queue
 import threading
@@ -292,7 +293,7 @@ def main():
         response = anna_reply(user_message, memory, profile, history, text_queue, stream_state)
         history.append({"role": "user", "content": user_message})
         history.append({"role": "assistant", "content": response})
-        history = history[-12:]
+        history = history[-settings["history_messages"]:]
         save_memory(memory)
         if not stream_state["streamed"]:
             print(f"Anna: {response}\n")

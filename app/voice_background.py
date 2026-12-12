@@ -7,7 +7,9 @@ from pathlib import Path
 
 import edge_tts
 
-VOICE = "en-US-AvaNeural"
+from app.settings import settings
+
+VOICE = settings["voice"]
 CACHE = Path(__file__).resolve().parent.parent / "cache"
 
 PLAYER = [
