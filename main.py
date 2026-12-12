@@ -99,6 +99,22 @@ YOUR_NAME_PHRASES = {
 }
 
 
+AI_ERROR_MESSAGES = {
+    "AuthenticationError": "My AI connection was refused. Please check the API key in your .env file (do not paste it anywhere).",
+    "PermissionDeniedError": "My AI connection was refused. Please check the API key and account settings.",
+    "RateLimitError": "OpenAI says I am asking too much right now, or the credit has run out. Please check your OpenAI billing and usage.",
+    "APIConnectionError": "I can't reach OpenAI right now. Please check your internet connection.",
+    "APITimeoutError": "OpenAI took too long to answer. Please try again.",
+    "InternalServerError": "OpenAI seems to be having trouble. Please try again in a minute.",
+}
+
+DEFAULT_AI_ERROR = "I'm having trouble reaching my AI brain right now. Please try again."
+
+
+def friendly_ai_error(error):
+    return AI_ERROR_MESSAGES.get(type(error).__name__, DEFAULT_AI_ERROR)
+
+
 def anna_reply(message, memory, profile, history, text_queue, stream_state):
     original_message = message.strip()
     message = original_message.lower()
@@ -237,7 +253,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
 
         except Exception as error:
             print(f"[Anna's AI error: {type(error).__name__}]")
-            return "I'm having trouble reaching my AI brain right now. Please try again."
+            return friendly_ai_error(error)
 
 def main():
     profile = load_profile()
