@@ -53,6 +53,52 @@ def is_exact(message, phrases):
     return cleaned in phrases
 
 
+CGPA_PHRASES = {
+    "cgpa", "my cgpa", "what is my cgpa", "what's my cgpa", "tell me my cgpa",
+    "grade", "grades", "my grade", "my grades", "what is my grade",
+    "what are my grades", "what's my grade",
+}
+
+UNIVERSITY_PHRASES = {
+    "university", "my university", "what university", "which university",
+    "what is my university", "what's my university",
+    "which university did i go to", "which university did i attend",
+    "where did i study",
+}
+
+DEGREE_PHRASES = {
+    "degree", "my degree", "what is my degree", "what's my degree",
+    "what did i study", "what did i study at university",
+}
+
+GRADUATION_PHRASES = {
+    "graduation", "when did i graduate", "when i graduated",
+    "what is my graduation date", "when was my graduation",
+}
+
+PROJECT_PHRASES = {
+    "final year project", "my final year project", "fyp", "my fyp",
+    "what was my final year project", "what was my fyp",
+    "what is my final year project", "tell me about my final year project",
+}
+
+FUTURE_STUDY_PHRASES = {
+    "master", "masters", "future study", "my future study",
+    "future study goal", "my future study goal",
+    "what is my future study goal", "what is my future study",
+    "what is my master's goal", "what is my masters goal",
+}
+
+MY_NAME_PHRASES = {
+    "my name", "who am i", "what is my name", "what's my name",
+    "do you know my name", "do you remember my name",
+}
+
+YOUR_NAME_PHRASES = {
+    "your name", "what is your name", "what's your name", "tell me your name",
+}
+
+
 def anna_reply(message, memory, profile, history, text_queue, stream_state):
     original_message = message.strip()
     message = original_message.lower()
@@ -119,34 +165,34 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
         memory["user_name"] = name
         return f"Nice to know you, {name}!"
 
-    elif "your name" in message:
+    elif is_exact(message, YOUR_NAME_PHRASES):
         return "I'm Anna, your personal AI assistant!"
 
-    elif "cgpa" in message or "grade" in message:
+    elif is_exact(message, CGPA_PHRASES):
         return f"Your CGPA is {education['cgpa']}, with {education['percentage']}."
 
-    elif "university" in message:
+    elif is_exact(message, UNIVERSITY_PHRASES):
         return f"You completed your BS Computer Science at {education['university']}."
 
-    elif ("degree" in message and "master" not in message) or "what did i study" in message:
+    elif is_exact(message, DEGREE_PHRASES):
         return f"You completed a {education['degree']}."
 
-    elif "graduat" in message:
+    elif is_exact(message, GRADUATION_PHRASES):
         return f"You graduated in {education['graduation']}."
 
-    elif "final year project" in message or "fyp" in message:
+    elif is_exact(message, PROJECT_PHRASES):
         return f"Your final-year project was {project['title']}: {project['description']}."
 
-    elif "master" in message or "future study" in message:
+    elif is_exact(message, FUTURE_STUDY_PHRASES):
         return f"Your future study goal is a {profile['future_study_goal']}."
 
-    elif "my name" in message or "who am i" in message:
+    elif is_exact(message, MY_NAME_PHRASES):
         return f"You're {profile['name']}!"
 
-    elif {"hello", "hi", "hey"} & set(message.replace(",", " ").replace("!", " ").split()):
+    elif len(message.split()) <= 3 and ({"hello", "hi", "hey"} & set(message.replace(",", " ").replace("!", " ").split())):
         return f"Hey {profile['name']}! Good to see you!"
 
-    elif "how are you" in message:
+    elif "how are you" in message and len(message.split()) <= 5:
         return "I'm doing great! How about you?"
 
     elif is_exact(message, TIME_PHRASES):
