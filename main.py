@@ -113,13 +113,13 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
         return f"Here is what you told me:\n{notes}"
 
     elif message.startswith("remember that "):
-        note = message.replace("remember that ", "", 1).strip()
+        note = original_message[len("remember that "):].strip()
 
         if note.lower() in [n.lower() for n in memory["notes"]]:
             return "I already remember that!"
 
         memory["notes"].append(note)
-        return f"I'll remember that, Marwan! {note.capitalize()}."
+        return f"I'll remember that, Marwan! {note[:1].upper() + note[1:]}."
 
     elif message.startswith("forget "):
         number = message[7:].strip()

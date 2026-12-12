@@ -35,7 +35,7 @@ assert reply("How are you finding the cloud course so far today?") == "AI reply"
 # Memory commands still work
 memory = {"notes": []}
 assert reply("remember that I like tea", memory).startswith("I'll remember that")
-assert memory["notes"] == ["i like tea"]
+assert memory["notes"] == ["I like tea"]
 assert reply("what do you remember", memory).startswith("Here is what you told me")
 assert reply("forget 1", memory).startswith("I forgot")
 assert memory["notes"] == []
