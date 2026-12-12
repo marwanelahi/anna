@@ -116,23 +116,61 @@ def friendly_ai_error(error):
     return AI_ERROR_MESSAGES.get(type(error).__name__, DEFAULT_AI_ERROR)
 
 
+def is_memory_command(user_message):
+    text = user_message.lower().strip()
+    return (
+        text.startswith("remember that ")
+        or text.startswith("remember privately that ")
+        or text.startswith("forget ")
+        or "what do you remember" in text
+    )
+
+
+def speech_for(user_message, response, memory):
+    text = user_message.lower().strip()
+
+    if "what do you remember" in text and memory.get("private_notes"):
+        return "Here is what I remember. I have shown it on the screen."
+
+    return response
+
+
 def anna_reply(message, memory, profile, history, text_queue, stream_state):
     original_message = message.strip()
     message = original_message.lower()
     education = profile["education"]
     project = profile["final_year_project"]
 
+    memory.setdefault("private_notes", [])
+    all_notes = memory["notes"] + memory["private_notes"]
+
     if "what do you remember" in message:
-        if not memory["notes"]:
+        if not all_notes:
             return "I don't have any extra personal notes yet."
 
-        notes = "\n".join("- " + n.rstrip(".") for n in memory["notes"])
-        return f"Here is what you told me:\n{notes}"
+        lines = []
+        for number, note in enumerate(all_notes, 1):
+            label = " (private)" if number > len(memory["notes"]) else ""
+            lines.append(f"{number}. " + note.rstrip(".") + label)
+
+        return "Here is what you told me:\n" + "\n".join(lines)
+
+    elif message.startswith("remember privately that "):
+        note = original_message[len("remember privately that "):].strip()
+
+        if not note:
+            return "Tell me what to keep private, like: remember privately that ..."
+
+        if note.lower() in [n.lower() for n in all_notes]:
+            return "I already remember that!"
+
+        memory["private_notes"].append(note)
+        return "Okay Marwan, I will keep that private. It stays on this laptop and is never sent to the AI."
 
     elif message.startswith("remember that "):
         note = original_message[len("remember that "):].strip()
 
-        if note.lower() in [n.lower() for n in memory["notes"]]:
+        if note.lower() in [n.lower() for n in all_notes]:
             return "I already remember that!"
 
         memory["notes"].append(note)
@@ -140,9 +178,15 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
 
     elif message.startswith("forget "):
         number = message[7:].strip()
-        if number.isdecimal() and 1 <= int(number) <= len(memory["notes"]):
-            removed = memory["notes"].pop(int(number) - 1)
-            return f"I forgot: {removed}"
+        if number.isdecimal() and 1 <= int(number) <= len(all_notes):
+            index = int(number) - 1
+
+            if index < len(memory["notes"]):
+                removed = memory["notes"].pop(index)
+                return f"I forgot: {removed}"
+
+            memory["private_notes"].pop(index - len(memory["notes"]))
+            return "I forgot that private note."
         return "Type forget and a note number, like: forget 1"
 
     elif "thank" in message and len(message.split()) <= 4:
@@ -151,6 +195,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
     elif message == "help":
         return ("You can type:\n"
                 "- remember that ...\n"
+                "- remember privately that ... (never sent to the AI)\n"
                 "- what do you remember\n"
                 "- forget 1 (any note number)\n"
                 "- time or date\n"
@@ -291,8 +336,9 @@ def main():
         stream_state["buffer"] = ""
 
         response = anna_reply(user_message, memory, profile, history, text_queue, stream_state)
-        history.append({"role": "user", "content": user_message})
-        history.append({"role": "assistant", "content": response})
+        if not is_memory_command(user_message):
+            history.append({"role": "user", "content": user_message})
+            history.append({"role": "assistant", "content": response})
         history = history[-settings["history_messages"]:]
         save_memory(memory)
         if not stream_state["streamed"]:
@@ -300,7 +346,7 @@ def main():
         else:
             print()
         if not stream_state["streamed"]:
-            speak(response)
+            speak(speech_for(user_message, response, memory))
 
 if __name__ == "__main__":
     main()
