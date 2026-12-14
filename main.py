@@ -279,7 +279,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
 
                 if len(parts) > 1:
                     for sentence in parts[:-1]:
-                        if sentence.strip():
+                        if sentence.strip() and text_queue is not None:
                             text_queue.put(prepare(sentence.strip()))
 
                     stream_state["buffer"] = parts[-1]
@@ -291,7 +291,7 @@ def anna_reply(message, memory, profile, history, text_queue, stream_state):
                 notes=memory["notes"]
             )
 
-            if stream_state["buffer"].strip():
+            if stream_state["buffer"].strip() and text_queue is not None:
                 text_queue.put(prepare(stream_state["buffer"].strip()))
                 stream_state["buffer"] = ""
 
