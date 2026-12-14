@@ -62,6 +62,22 @@ main { max-width: 980px; padding: 14px 20px 40px; }
 header button { margin-left: auto; padding: 9px 16px; background: rgba(255,255,255,.14); }
 .orb.talking { animation: talk .5s ease-in-out infinite alternate; }
 @keyframes talk { to { transform: scale(1.12); box-shadow: 0 0 36px #ff4fd8; } }
+body::before, body::after { content: ""; position: fixed; width: 420px; height: 420px;
+  border-radius: 50%; filter: blur(90px); opacity: .55; animation: float 9s ease-in-out infinite alternate; }
+body::before { background: #ff2fb9; top: -120px; left: -100px; }
+body::after { background: #00d4ff; bottom: -140px; right: -100px; animation-delay: -4s; }
+@keyframes float { to { transform: translate(90px, 60px) scale(1.2); } }
+main { position: relative; z-index: 1; margin: 14px; padding: 18px 24px 24px; border-radius: 30px;
+  background: rgba(10,5,35,.45); border: 1px solid rgba(255,255,255,.18);
+  backdrop-filter: blur(24px); box-shadow: 0 0 50px rgba(124,58,237,.55); }
+header { padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.14); }
+h1 { font-size: 32px; letter-spacing: 6px; color: transparent;
+  background: linear-gradient(90deg, #ff7ad9, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; }
+.anna { background: linear-gradient(135deg, rgba(124,58,237,.35), rgba(6,182,212,.2)); }
+form { padding-top: 14px; }
+input { padding: 17px 24px; background: rgba(0,0,0,.4); }
+#send { font-size: 17px; box-shadow: 0 0 18px rgba(255,79,216,.55); transition: transform .15s; }
+#send:hover { transform: scale(1.07); }
 </style>
 <main>
   <header>
@@ -69,12 +85,6 @@ header button { margin-left: auto; padding: 9px 16px; background: rgba(255,255,2
     <div><h1>ANNA</h1><div id="status">Ready for you ✨</div></div>
   </header>
   <div id="chat"></div>
-  <div class="chips">
-    <button type="button">help</button>
-    <button type="button">what do you remember</button>
-    <button type="button">time</button>
-    <button type="button">date</button>
-  </div>
   <form id="form">
     <input id="text" autocomplete="off" placeholder="Talk to Anna...">
     <button id="send">Send 🚀</button>
