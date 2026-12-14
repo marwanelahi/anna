@@ -1,6 +1,6 @@
 from app.brain import ask_openai
 from app.settings import settings
-from app.voice_background import speak, prepare, play_prepared
+from app.voice_background import speak, speak_sentences, prepare, play_prepared
 import queue
 import threading
 import re
@@ -346,7 +346,7 @@ def main():
         else:
             print()
         if not stream_state["streamed"]:
-            speak(speech_for(user_message, response, memory))
+            speak_sentences(speech_for(user_message, response, memory) or "")
 
 if __name__ == "__main__":
     main()

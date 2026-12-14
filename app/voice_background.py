@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import re
 import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -92,3 +93,26 @@ def speak(text):
         play_prepared(task)
     except Exception as error:
         print(f"[Anna's voice error: {error}]")
+
+
+def split_sentences(text):
+    sentences = []
+    for line in text.splitlines():
+        number = ""
+        for part in re.split(r"(?<=[.!?])\s+", line.strip()):
+            part = f"{number} {part}".strip()
+            number = ""
+            if re.fullmatch(r"\d+\.", part):
+                number = part  # keep "1." with its sentence
+            elif part:
+                sentences.append(part)
+        if number:
+            sentences.append(number)
+    return sentences
+
+
+def speak_sentences(text):
+    # create all audio first (in parallel), then play in order
+    tasks = [prepare(sentence) for sentence in split_sentences(text)]
+    for task in tasks:
+        play_prepared(task)

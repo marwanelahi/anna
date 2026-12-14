@@ -65,6 +65,6 @@ assert reply("forget 1", memory).startswith("Type forget")
 # main.py really uses the two helpers
 source = open("main.py", encoding="utf-8").read()
 assert "if not is_memory_command(user_message):" in source
-assert "speak(speech_for(user_message, response, memory))" in source
+assert 'speak_sentences(speech_for(user_message, response, memory) or "")' in source
 
 print("Private notes test passed")
