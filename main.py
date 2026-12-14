@@ -319,7 +319,11 @@ def main():
     voice_worker.start()
 
     while True:
-        user_message = input("Marwan: ")
+        try:
+            user_message = input("Marwan: ")
+        except (KeyboardInterrupt, EOFError):
+            print()
+            user_message = "exit"
 
         if user_message.lower().strip() == "exit":
             text_queue.put(None)
