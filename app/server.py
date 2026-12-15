@@ -5,11 +5,12 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
+from app.auth import SESSION_SECONDS, check_password, make_token, password_is_set, valid_token
 from app.settings import settings
 from app.voice_background import prepare, split_sentences
 from main import (anna_reply, is_memory_command, load_memory, load_profile,
@@ -20,6 +21,106 @@ CHATS = Path(__file__).resolve().parent.parent / "data" / "chats.json"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 lock = threading.Lock()
+
+SESSION_COOKIE = "anna_session"
+failed = {"count": 0, "until": 0.0}
+
+LOGIN_PAGE = r"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anna - Login</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; color: white;
+  font: 17px "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #0f0524, #2a0a5e, #06324f, #3b0764); }
+form { width: min(380px, 92vw); padding: 30px; border-radius: 28px; text-align: center;
+  background: rgba(10,5,35,.55); border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 0 50px rgba(124,58,237,.55); }
+.orb { width: 70px; height: 70px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 30px; font-weight: bold; background: linear-gradient(135deg, #ff4fd8, #7c3aed, #22d3ee);
+  box-shadow: 0 0 26px #22d3ee; }
+h1 { margin: 6px 0 18px; letter-spacing: 6px; }
+input, button { width: 100%; padding: 15px 20px; border-radius: 30px; font-size: 16px; color: white; }
+input { background: rgba(0,0,0,.4); border: 2px solid #7c3aed; outline: none; }
+input:focus { border-color: #22d3ee; }
+button { margin-top: 12px; border: 0; cursor: pointer; font-weight: bold;
+  background: linear-gradient(135deg, #ff4fd8, #22d3ee); }
+#msg { min-height: 24px; margin-top: 12px; color: #fda4af; }
+</style>
+<form id="form">
+  <div class="orb">A</div>
+  <h1>ANNA</h1>
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+  <button>Unlock 🔓</button>
+  <div id="msg"></div>
+</form>
+<script>
+const pw = document.getElementById("pw");
+const msg = document.getElementById("msg");
+document.getElementById("form").onsubmit = async (event) => {
+  event.preventDefault();
+  msg.textContent = "";
+  try {
+    const response = await fetch("/login", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({password: pw.value})});
+    if (response.ok) { location.href = "/"; return; }
+    msg.textContent = response.status === 429 ? "Too many tries. Please wait 5 minutes." : "Wrong password.";
+  } catch {
+    msg.textContent = "Could not reach Anna.";
+  }
+  pw.value = "";
+};
+</script>
+"""
+
+
+class Login(BaseModel):
+    password: str
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    if path in ("/login", "/logout") or valid_token(request.cookies.get(SESSION_COOKIE, "")):
+        return await call_next(request)
+    if path == "/":
+        return RedirectResponse("/login")
+    return JSONResponse({"detail": "Login required"}, status_code=401)
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page():
+    if not password_is_set():
+        return HTMLResponse("No password is set yet. In Ubuntu, run: python set_password.py", status_code=503)
+    return LOGIN_PAGE
+
+
+@app.post("/login")
+def login(body: Login):
+    now = time.time()
+    if now < failed["until"]:
+        raise HTTPException(429, "Too many tries")
+    if check_password(body.password):
+        failed["count"] = 0
+        response = JSONResponse({"ok": True})
+        response.set_cookie(SESSION_COOKIE, make_token(), max_age=SESSION_SECONDS,
+                            httponly=True, samesite="strict")
+        return response
+    failed["count"] += 1
+    if failed["count"] >= 5:
+        failed["count"] = 0
+        failed["until"] = now + 300
+    raise HTTPException(401, "Wrong password")
+
+
+@app.post("/logout")
+def logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(SESSION_COOKIE)
+    return response
+
 
 PAGE = r"""<!doctype html>
 <html lang="en">
@@ -89,6 +190,7 @@ input:focus { border-color: #22d3ee; box-shadow: 0 0 14px #22d3ee; }
   <div id="list"></div>
   <button id="notes">🧠 My notes</button>
   <button id="help">❓ Help</button>
+  <button id="logout">🔒 Log out</button>
 </aside>
 <main>
   <header>
@@ -239,6 +341,7 @@ $("form").onsubmit = (event) => {
 $("new").onclick = newChat;
 $("notes").onclick = () => send("what do you remember");
 $("help").onclick = () => send("help");
+$("logout").onclick = async () => { await fetch("/logout", {method: "POST"}); location.href = "/login"; };
 $("toggle").onclick = () => menu.classList.toggle("closed");
 $("voice").onclick = () => {
   voiceOn = !voiceOn;
