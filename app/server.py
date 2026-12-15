@@ -188,13 +188,22 @@ form { display: flex; gap: 10px; }
 input { flex: 1; min-width: 0; padding: 16px 22px; border-radius: 30px; font-size: 16px; color: white;
   background: rgba(0,0,0,.4); border: 2px solid #7c3aed; outline: none; }
 input:focus { border-color: #22d3ee; box-shadow: 0 0 14px #22d3ee; }
+#backdrop { display: none; }
+#closeMenu { display: none; }
 @media (max-width: 800px) {
+  #closeMenu { display: block; }
+  #backdrop.visible {
+    display: block; position: fixed; inset: 0; z-index: 4;
+    background: rgba(0,0,0,.55);
+  }
   aside { position: fixed; top: 0; bottom: 0; left: 0; z-index: 5; background: #1b0b45; }
   main { margin: 6px; padding: 12px; }
   h1 { font-size: 22px; }
 }
 </style>
+<div id="backdrop"></div>
 <aside id="menu">
+  <button id="closeMenu">✕ Close menu</button>
   <button id="new">＋ New chat</button>
   <div class="label">History</div>
   <div id="list"></div>
@@ -217,9 +226,21 @@ input:focus { border-color: #22d3ee; box-shadow: 0 0 14px #22d3ee; }
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const chat = $("chat"), box = $("text"), statusLine = $("status"), menu = $("menu");
+const chat = $("chat"), box = $("text"), statusLine = $("status"), menu = $("menu"), backdrop = $("backdrop");
 const orb = document.querySelector(".orb");
 let chatId = "", view = 0, turn = 0, busy = false, voiceOn = true, current = null;
+
+function openMenu() {
+  menu.classList.remove("closed");
+  backdrop.classList.add("visible");
+}
+function closeMenu() {
+  menu.classList.add("closed");
+  backdrop.classList.remove("visible");
+}
+function closeMobileMenu() {
+  if (window.innerWidth <= 800) closeMenu();
+}
 
 function quiet() {
   turn++;
@@ -316,7 +337,7 @@ async function openChat(id) {
     else render(show("", "anna"), m.content);
   }
   chat.scrollTop = chat.scrollHeight;
-  if (window.innerWidth <= 800) menu.classList.add("closed");
+  closeMobileMenu();
   loadList();
 }
 async function deleteChat(id) {
@@ -348,11 +369,16 @@ $("form").onsubmit = (event) => {
   box.value = "";
   send(text);
 };
-$("new").onclick = newChat;
-$("notes").onclick = () => send("what do you remember");
-$("help").onclick = () => send("help");
+$("new").onclick = () => { newChat(); closeMobileMenu(); };
+$("notes").onclick = () => { send("what do you remember"); closeMobileMenu(); };
+$("help").onclick = () => { send("help"); closeMobileMenu(); };
+$("closeMenu").onclick = closeMenu;
+backdrop.onclick = closeMenu;
 $("logout").onclick = async () => { await fetch("/logout", {method: "POST"}); location.href = "/login"; };
-$("toggle").onclick = () => menu.classList.toggle("closed");
+$("toggle").onclick = () => {
+  if (menu.classList.contains("closed")) openMenu();
+  else closeMenu();
+};
 $("voice").onclick = () => {
   voiceOn = !voiceOn;
   $("voice").textContent = voiceOn ? "🔊 Voice on" : "🔇 Voice off";
