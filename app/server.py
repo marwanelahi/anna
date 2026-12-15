@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 import threading
 import time
 import uuid
@@ -19,7 +20,16 @@ from main import (anna_reply, is_memory_command, load_memory, load_profile,
 CHATS = Path(__file__).resolve().parent.parent / "data" / "chats.json"
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+def tailscale_hosts():
+    try:
+        result = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=5)
+        return result.stdout.split()
+    except Exception:
+        return []
+
+
+app.add_middleware(TrustedHostMiddleware,
+                   allowed_hosts=["localhost", "127.0.0.1"] + tailscale_hosts())
 lock = threading.Lock()
 
 SESSION_COOKIE = "anna_session"
