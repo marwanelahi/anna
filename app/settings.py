@@ -5,6 +5,7 @@ SETTINGS_FILE = Path(__file__).resolve().parent.parent / "config" / "settings.js
 
 DEFAULTS = {
     "model": "gpt-4.1-mini",
+    "provider": "openai",
     "voice": "en-US-AvaNeural",
     "max_reply_tokens": 500,
     "history_messages": 12,

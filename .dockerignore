@@ -1,0 +1,14 @@
+.venv/
+.git/
+.env
+.env.*
+data/
+logs/
+cache/
+experiments/
+__pycache__/
+*.py[cod]
+*.mp3
+*.backup
+memories.json
+history.txt
