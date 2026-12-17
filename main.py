@@ -32,7 +32,9 @@ def save_memory(memory):
 
 
 def load_profile():
-    with open("data/profile.json", "r", encoding="utf-8") as file:
+    import os
+    path = os.environ.get("ANNA_PROFILE", "data/profile.json")
+    with open(path, "r", encoding="utf-8") as file:
         return json.load(file)
 
 

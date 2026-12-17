@@ -1,0 +1,19 @@
+{
+    "name": "Test User",
+    "country": "Testland",
+    "education": {
+        "degree": "BS Computer Science",
+        "university": "Test University",
+        "duration": "4 years",
+        "graduation": "2025",
+        "cgpa": "3.00/4.00",
+        "percentage": "70%"
+    },
+    "final_year_project": {
+        "title": "Test Project",
+        "description": "A made-up project used only for automatic tests.",
+        "technologies": ["Python", "Docker"]
+    },
+    "relevant_subjects": ["Databases", "Networks"],
+    "future_study_goal": "master's degree in cloud computing"
+}
