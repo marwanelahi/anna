@@ -8,7 +8,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN mkdir -p /app/cache /app/data
+
+# Run Anna as a normal user (number 1000), not as root
+RUN useradd --create-home --uid 1000 anna \
+    && mkdir -p /app/cache /app/data \
+    && chown -R anna:anna /app/cache /app/data
+
+USER anna
 
 EXPOSE 8000
 
