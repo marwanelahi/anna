@@ -123,7 +123,7 @@ class MemoryStore:
 
         return [dict(row) for row in rows]
 
-    def update(self, memory_id, content=None, category=None):
+    def update(self, memory_id, content=None, category=None, private=None):
         existing = self.get(memory_id)
 
         if existing is None:
@@ -137,19 +137,35 @@ class MemoryStore:
             category.strip().lower() if category is not None
             else existing["category"]
         )
+        new_private = (
+            int(private) if private is not None
+            else existing["is_private"]
+        )
 
         if not new_content or not new_category:
             raise ValueError("Content and category cannot be empty.")
+
+        if new_private not in (0, 1):
+            raise ValueError("Private must be a boolean.")
+
+        if (
+            new_content == existing["content"]
+            and new_category == existing["category"]
+            and new_private == existing["is_private"]
+        ):
+            return True
 
         try:
             with self._connect() as connection:
                 connection.execute("""
                     UPDATE memories
-                    SET content = ?, category = ?, updated_at = ?
+                    SET content = ?, category = ?, is_private = ?,
+                        updated_at = ?
                     WHERE id = ?
                 """, (
                     new_content,
                     new_category,
+                    new_private,
                     self._timestamp(),
                     memory_id,
                 ))
