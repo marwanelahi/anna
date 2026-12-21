@@ -1,5 +1,3 @@
-import sqlite3
-
 from app.memory.store import MemoryStore
 from app.memory.migration import migrate_json_memory
 from app.memory.categorizer import categorize_memory
@@ -44,36 +42,69 @@ def load_legacy_memory(store, json_path="data/memory.json"):
 
 
 def save_legacy_memory(memory, store):
-    """Save Anna's existing dictionary format into SQLite atomically."""
+    """Synchronize legacy memory data without recreating unchanged records."""
 
     regular = memory.get("notes", [])
     private = memory.get("private_notes", [])
 
+    desired = {}
+
+    for content, is_private in [
+        *((note, 0) for note in regular),
+        *((note, 1) for note in private),
+    ]:
+        if not isinstance(content, str) or not content.strip():
+            continue
+
+        content = content.strip()
+        key = (content.lower(), is_private)
+        desired.setdefault(key, content)
+
     with store._connect() as connection:
         connection.execute("BEGIN IMMEDIATE")
 
-        connection.execute("DELETE FROM memories")
+        existing_rows = connection.execute("""
+            SELECT id, content, category, is_private,
+                   created_at, updated_at
+            FROM memories
+        """).fetchall()
+
+        existing = {
+            (row["content"].lower(), row["is_private"]): row
+            for row in existing_rows
+        }
 
         now = store._timestamp()
 
-        for content, is_private in [
-            *((note, 0) for note in regular),
-            *((note, 1) for note in private),
-        ]:
-            if not isinstance(content, str) or not content.strip():
+        # Remove only records no longer present in the legacy memory.
+        for key, row in existing.items():
+            if key not in desired:
+                connection.execute(
+                    "DELETE FROM memories WHERE id = ?",
+                    (row["id"],),
+                )
+
+        # Preserve existing records and insert only genuinely new ones.
+        for key, content in desired.items():
+            row = existing.get(key)
+
+            if row is not None:
+                if row["content"] != content:
+                    connection.execute("""
+                        UPDATE memories
+                        SET content = ?, updated_at = ?
+                        WHERE id = ?
+                    """, (content, now, row["id"]))
                 continue
 
-            try:
-                connection.execute("""
-                    INSERT INTO memories
-                    (content, category, is_private, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?)
-                """, (
-                    content.strip(),
-                    categorize_memory(content),
-                    is_private,
-                    now,
-                    now,
-                ))
-            except sqlite3.IntegrityError:
-                continue
+            connection.execute("""
+                INSERT INTO memories
+                (content, category, is_private, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                content,
+                categorize_memory(content),
+                key[1],
+                now,
+                now,
+            ))

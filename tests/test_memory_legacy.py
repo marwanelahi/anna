@@ -38,8 +38,45 @@ with tempfile.TemporaryDirectory() as directory:
     # The deleted private note must not return.
     assert "A private note" not in reloaded["private_notes"]
 
-    # Repeated saves must not create duplicates.
+    # Repeated saves must not create duplicates or change unchanged records.
+    before = {
+        row["content"]: row
+        for row in store.list(include_private=True)
+    }
+
     save_legacy_memory(updated, store)
+
+    after = {
+        row["content"]: row
+        for row in store.list(include_private=True)
+    }
+
     assert store.count(include_private=True) == 2
+
+    for content in after:
+        assert after[content]["id"] == before[content]["id"]
+        assert after[content]["created_at"] == before[content]["created_at"]
+        assert after[content]["updated_at"] == before[content]["updated_at"]
+        assert after[content]["category"] == before[content]["category"]
+
+    # Case-only edits preserve the record identity.
+    python_before = after["Learning Python"]
+
+    changed = {
+        "notes": ["learning python", "Building Anna 2.0"],
+        "private_notes": [],
+    }
+    save_legacy_memory(changed, store)
+
+    changed_rows = {
+        row["content"]: row
+        for row in store.list(include_private=True)
+    }
+
+    python_after = changed_rows["learning python"]
+
+    assert python_after["id"] == python_before["id"]
+    assert python_after["created_at"] == python_before["created_at"]
+    assert python_after["updated_at"] >= python_before["updated_at"]
 
     print("Legacy memory adapter tests passed")
