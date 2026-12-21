@@ -1,6 +1,6 @@
 import re
 
-from app.providers.openai_provider import OpenAIProvider
+from app.providers.factory import create_provider
 from app.settings import settings
 
 MODEL = settings["model"]
@@ -35,7 +35,8 @@ def get_provider():
     global _provider
 
     if _provider is None:
-        _provider = OpenAIProvider(
+        _provider = create_provider(
+            provider_name=settings["provider"],
             model=MODEL,
             max_reply_tokens=settings["max_reply_tokens"],
         )
