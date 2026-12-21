@@ -18,17 +18,19 @@ def speak_streamed_response(text_queue):
         play_prepared(sentence)
         text_queue.task_done()
 
+from app.memory.store import MemoryStore
+from app.memory.legacy import load_legacy_memory, save_legacy_memory
+
+
+_memory_store = MemoryStore()
+
+
 def load_memory():
-    try:
-        with open("data/memory.json", "r", encoding="utf-8") as file:
-            return json.load(file)
-    except FileNotFoundError:
-        return {"notes": []}
+    return load_legacy_memory(_memory_store)
 
 
 def save_memory(memory):
-    with open("data/memory.json", "w", encoding="utf-8") as file:
-        json.dump(memory, file, indent=4)
+    save_legacy_memory(memory, _memory_store)
 
 
 def load_profile():
