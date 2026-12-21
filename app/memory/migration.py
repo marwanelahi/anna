@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from app.memory.store import MemoryStore
+from app.memory.categorizer import categorize_memory
 
 
 def migrate_json_memory(json_path, store):
@@ -25,7 +26,7 @@ def migrate_json_memory(json_path, store):
         if not isinstance(note, str) or not note.strip():
             continue
 
-        result = store.add(note, category="general", private=False)
+        result = store.add(note, category=categorize_memory(note), private=False)
 
         if result is None:
             duplicates += 1
@@ -36,7 +37,7 @@ def migrate_json_memory(json_path, store):
         if not isinstance(note, str) or not note.strip():
             continue
 
-        result = store.add(note, category="general", private=True)
+        result = store.add(note, category=categorize_memory(note), private=True)
 
         if result is None:
             duplicates += 1

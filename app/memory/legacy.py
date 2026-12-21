@@ -2,6 +2,7 @@ import sqlite3
 
 from app.memory.store import MemoryStore
 from app.memory.migration import migrate_json_memory
+from app.memory.categorizer import categorize_memory
 
 
 def load_legacy_memory(store, json_path="data/memory.json"):
@@ -66,7 +67,13 @@ def save_legacy_memory(memory, store):
                 connection.execute("""
                     INSERT INTO memories
                     (content, category, is_private, created_at, updated_at)
-                    VALUES (?, 'general', ?, ?, ?)
-                """, (content.strip(), is_private, now, now))
+                    VALUES (?, ?, ?, ?, ?)
+                """, (
+                    content.strip(),
+                    categorize_memory(content),
+                    is_private,
+                    now,
+                    now,
+                ))
             except sqlite3.IntegrityError:
                 continue

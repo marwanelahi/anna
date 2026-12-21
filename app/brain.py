@@ -2,6 +2,7 @@ import re
 
 from app.providers.factory import create_provider
 from app.settings import settings
+from app.memory.retrieval import rank_memories
 
 MODEL = settings["model"]
 
@@ -59,33 +60,36 @@ def note_words(text):
 
 
 def select_notes(notes, message=None, limit=30):
+    """Select memories using relevance ranking and recent-memory fallback."""
+
+    if limit <= 0 or not notes:
+        return []
+
     if len(notes) <= limit:
         return list(notes)
 
-    recent_count = max(1, limit // 3)
-    first_recent = len(notes) - recent_count
-    older = list(range(first_recent))
-    chosen = set(range(first_recent, len(notes)))
+    if not message:
+        return list(notes[-limit:])
 
-    if message:
-        message_words = note_words(message)
-        scored = []
-        for i in older:
-            score = len(message_words & note_words(notes[i]))
-            if score > 0:
-                scored.append((score, i))
-        scored.sort(key=lambda pair: (-pair[0], -pair[1]))
-        for score, i in scored:
-            if len(chosen) >= limit:
-                break
-            chosen.add(i)
+    ranked = rank_memories(message, notes, limit=limit)
+    selected = [item["content"] for item in ranked]
 
-    for i in reversed(older):
-        if len(chosen) >= limit:
+    selected_set = set(selected)
+
+    # Fill remaining slots with recent memories.
+    for note in reversed(notes):
+        if len(selected) >= limit:
             break
-        chosen.add(i)
 
-    return [notes[i] for i in sorted(chosen)]
+        if note not in selected_set:
+            selected.append(note)
+            selected_set.add(note)
+
+    # Preserve the original chronological order of selected memories.
+    return [
+        note for note in notes
+        if note in selected_set
+    ][:limit]
 
 
 def build_system_prompt(notes=None, message=None):
