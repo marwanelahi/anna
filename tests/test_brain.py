@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from app import brain
 
 
@@ -8,7 +9,7 @@ def fake_generate(system_prompt, messages, on_text=None):
     return "Hello!"
 
 
-brain.provider.generate = fake_generate
+brain._provider = SimpleNamespace(generate=fake_generate)
 
 history = [{"role": "user", "content": "Earlier"}]
 pieces = []

@@ -6,8 +6,24 @@ from app.settings import settings
 
 # brain.py uses the settings
 assert brain.MODEL == settings["model"]
-assert brain.provider.model == settings["model"]
-assert brain.provider.max_reply_tokens == settings["max_reply_tokens"]
+# Provider creation must be lazy and use the configured settings.
+assert brain._provider is None
+
+created = {}
+
+
+class FakeProvider:
+    def __init__(self, model, max_reply_tokens):
+        created["model"] = model
+        created["max_reply_tokens"] = max_reply_tokens
+
+
+brain.OpenAIProvider = FakeProvider
+configured_provider = brain.get_provider()
+
+assert created["model"] == settings["model"]
+assert created["max_reply_tokens"] == settings["max_reply_tokens"]
+assert brain.get_provider() is configured_provider
 
 # the provider sends its model and reply limit to OpenAI (fake client)
 seen = {}

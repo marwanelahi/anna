@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from app import brain
 
 # 1. No notes: the prompt must be unchanged
@@ -22,7 +23,7 @@ def fake_generate(system_prompt, messages, on_text=None):
     assert "- i like cricket" in system_prompt
     return "ok"
 
-brain.provider.generate = fake_generate
+brain._provider = SimpleNamespace(generate=fake_generate)
 assert brain.ask_openai("Hi", notes=["i like cricket"]) == "ok"
 
 print("Notes test passed")

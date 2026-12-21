@@ -1,3 +1,5 @@
+import re
+
 from app.providers.openai_provider import OpenAIProvider
 from app.settings import settings
 
@@ -25,10 +27,21 @@ Your purpose:
 - Keep replies conversational and not unnecessarily long.
 """
 
-provider = OpenAIProvider(model=MODEL, max_reply_tokens=settings["max_reply_tokens"])
+_provider = None
 
 
-import re
+def get_provider():
+    """Create the AI provider only when Anna needs it."""
+    global _provider
+
+    if _provider is None:
+        _provider = OpenAIProvider(
+            model=MODEL,
+            max_reply_tokens=settings["max_reply_tokens"],
+        )
+
+    return _provider
+
 
 STOP_WORDS = {
     "the", "and", "for", "you", "are", "was", "what", "when", "where", "who",
@@ -96,4 +109,4 @@ def ask_openai(message, history=None, on_text=None, notes=None):
 
     messages = history + [{"role": "user", "content": message}]
 
-    return provider.generate(build_system_prompt(notes, message), messages, on_text=on_text)
+    return get_provider().generate(build_system_prompt(notes, message), messages, on_text=on_text)
