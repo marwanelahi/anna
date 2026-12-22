@@ -9,17 +9,21 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.auth import SESSION_SECONDS, check_password, make_token, password_is_set, valid_token
+from app.api.v1.router import router as api_v1_router
 from app.settings import settings
 from app.voice_background import prepare, split_sentences
 from main import (anna_reply, is_memory_command, load_memory, load_profile,
                   save_memory, speech_for)
 
 CHATS = Path(__file__).resolve().parent.parent / "data" / "chats.json"
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 def tailscale_hosts():
     try:
         result = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=5)
@@ -93,7 +97,7 @@ class Login(BaseModel):
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     path = request.url.path
-    if path in ("/login", "/logout") or valid_token(request.cookies.get(SESSION_COOKIE, "")):
+    if path in ("/login", "/logout", "/api/v1/auth/login") or valid_token(request.cookies.get(SESSION_COOKIE, "")):
         return await call_next(request)
     if path == "/":
         return RedirectResponse("/login")
@@ -104,7 +108,7 @@ async def require_login(request: Request, call_next):
 def login_page():
     if not password_is_set():
         return HTMLResponse("No password is set yet. In Ubuntu, run: python set_password.py", status_code=503)
-    return LOGIN_PAGE
+    return FileResponse(FRONTEND / "login.html")
 
 
 @app.post("/login")
@@ -410,7 +414,7 @@ def save_chats(chats):
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return PAGE
+    return FileResponse(FRONTEND / "index.html")
 
 
 @app.get("/chats")
@@ -481,3 +485,6 @@ def speak_audio(message: Message):
     except Exception:
         raise HTTPException(502, "Voice unavailable")
     return FileResponse(path, media_type="audio/mpeg")
+
+
+app.include_router(api_v1_router)

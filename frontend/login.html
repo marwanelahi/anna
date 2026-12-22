@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090c">
+    <title>Anna — Welcome Back</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --background: #09090c;
+            --surface: #111116;
+            --border: rgba(255,255,255,.09);
+            --text: #f2f0f7;
+            --muted: #92909e;
+            --violet: #a78bfa;
+            --violet-light: #c4b5fd;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 28px;
+            background:
+                radial-gradient(ellipse at 50% 15%, rgba(116,83,190,.13), transparent 42%),
+                radial-gradient(ellipse at 90% 90%, rgba(91,70,140,.07), transparent 35%),
+                var(--background);
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .login-shell {
+            width: 100%;
+            max-width: 420px;
+            animation: appear .7s ease both;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 13px;
+            margin-bottom: 52px;
+        }
+
+        .brand-mark {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(196,181,253,.35);
+            border-radius: 13px;
+            background: linear-gradient(145deg, #25212f, #111116);
+            box-shadow: 0 0 28px rgba(167,139,250,.12);
+            color: var(--violet-light);
+            font-size: 23px;
+            font-weight: 600;
+        }
+
+        .brand-name {
+            font-size: 23px;
+            font-weight: 650;
+            letter-spacing: .17em;
+        }
+
+        .brand-caption {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+            letter-spacing: .23em;
+            text-transform: uppercase;
+        }
+
+        .panel {
+            padding: 39px;
+            border: 1px solid var(--border);
+            border-radius: 19px;
+            background: linear-gradient(155deg, rgba(25,24,32,.97), rgba(15,15,20,.98));
+            box-shadow: 0 28px 90px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.035);
+        }
+
+        .eyebrow {
+            margin: 0 0 13px;
+            color: var(--violet-light);
+            font-size: 10px;
+            font-weight: 650;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(27px, 7vw, 33px);
+            font-weight: 570;
+            letter-spacing: -.045em;
+        }
+
+        .description {
+            margin: 12px 0 31px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #d7d4df;
+            font-size: 12px;
+            font-weight: 550;
+        }
+
+        input {
+            width: 100%;
+            height: 49px;
+            padding: 0 15px;
+            border: 1px solid rgba(255,255,255,.11);
+            border-radius: 9px;
+            outline: none;
+            background: rgba(5,5,8,.48);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        input:focus {
+            border-color: rgba(167,139,250,.7);
+            box-shadow: 0 0 0 3px rgba(167,139,250,.11);
+        }
+
+        input::placeholder { color: #666471; }
+
+        button {
+            width: 100%;
+            height: 49px;
+            margin-top: 21px;
+            border: 1px solid rgba(196,181,253,.35);
+            border-radius: 9px;
+            background: linear-gradient(110deg, #a78bfa, #8b73d2);
+            color: #100d18;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .2s, filter .2s, opacity .2s;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.09);
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: .65;
+        }
+
+        .message {
+            min-height: 20px;
+            margin: 15px 0 0;
+            color: #f0a5ae;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            margin-top: 25px;
+            color: #696775;
+            font-size: 10px;
+            letter-spacing: .08em;
+            text-align: center;
+        }
+
+        .footer span { color: #a49bad; }
+
+        @keyframes appear {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 20px; }
+            .panel { padding: 29px 23px; }
+            .brand { margin-bottom: 38px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="login-shell">
+        <div class="brand" aria-label="Anna">
+            <div class="brand-mark" aria-hidden="true">A</div>
+            <div>
+                <div class="brand-name">ANNA</div>
+                <div class="brand-caption">A new kind of intelligence</div>
+            </div>
+        </div>
+
+        <section class="panel">
+            <p class="eyebrow">Private workspace</p>
+            <h1>Welcome back.</h1>
+            <p class="description">Your space is ready. Sign in to continue your conversations with Anna.</p>
+
+            <form id="login-form">
+                <label for="password">Your password</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                    autofocus
+                >
+                <button id="submit-button" type="submit">Enter Anna <span aria-hidden="true">→</span></button>
+                <p id="message" class="message" role="alert" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <div class="footer">PRIVATE BY DESIGN <span>·</span> YOUR SPACE, YOURS ALONE</div>
+    </main>
+
+    <script>
+        const form = document.getElementById("login-form");
+        const password = document.getElementById("password");
+        const button = document.getElementById("submit-button");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (!password.value) return;
+
+            button.disabled = true;
+            button.textContent = "Authenticating...";
+            message.textContent = "";
+
+            try {
+                const response = await fetch("/api/v1/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ password: password.value })
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    if (response.status === 429) {
+                        throw new Error(data.detail || "Too many attempts. Please wait before trying again.");
+                    }
+                    if (response.status === 503) {
+                        throw new Error(data.detail || "Anna's password has not been configured yet.");
+                    }
+                    throw new Error("The password was not accepted. Please try again.");
+                }
+
+                window.location.replace("/");
+            } catch (error) {
+                message.textContent = error.message || "Unable to sign in. Please try again.";
+                password.focus();
+                password.select();
+            } finally {
+                button.disabled = false;
+                button.textContent = "Enter Anna →";
+            }
+        });
+    </script>
+</body>
+</html>
