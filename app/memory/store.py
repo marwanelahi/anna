@@ -17,6 +17,7 @@ class MemoryStore:
     def _connect(self):
         connection = sqlite3.connect(self.database)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def _initialize(self):
@@ -41,6 +42,20 @@ class MemoryStore:
             connection.execute("""
                 CREATE INDEX IF NOT EXISTS idx_memories_privacy
                 ON memories(is_private)
+            """)
+
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS memory_embeddings (
+                    memory_id INTEGER PRIMARY KEY,
+                    model_name TEXT NOT NULL,
+                    dimensions INTEGER NOT NULL,
+                    vector BLOB NOT NULL,
+                    content_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(memory_id)
+                        REFERENCES memories(id)
+                        ON DELETE CASCADE
+                )
             """)
 
     @staticmethod
@@ -170,6 +185,15 @@ class MemoryStore:
                     memory_id,
                 ))
 
+                if (
+                    new_content != existing["content"]
+                    or new_private != existing["is_private"]
+                ):
+                    connection.execute(
+                        "DELETE FROM memory_embeddings WHERE memory_id = ?",
+                        (memory_id,),
+                    )
+
             return True
 
         except sqlite3.IntegrityError:
@@ -179,6 +203,77 @@ class MemoryStore:
         with self._connect() as connection:
             cursor = connection.execute(
                 "DELETE FROM memories WHERE id = ?",
+                (memory_id,),
+            )
+
+        return cursor.rowcount > 0
+
+    def save_embedding(
+        self, memory_id, model_name, dimensions, vector, content_hash
+    ):
+        """Save or replace an embedding for a public memory."""
+        with self._connect() as connection:
+            cursor = connection.execute("""
+                INSERT INTO memory_embeddings
+                (memory_id, model_name, dimensions, vector, content_hash, created_at)
+                SELECT id, ?, ?, ?, ?, ?
+                FROM memories
+                WHERE id = ? AND is_private = 0
+                ON CONFLICT(memory_id) DO UPDATE SET
+                    model_name = excluded.model_name,
+                    dimensions = excluded.dimensions,
+                    vector = excluded.vector,
+                    content_hash = excluded.content_hash,
+                    created_at = excluded.created_at
+            """, (
+                model_name,
+                dimensions,
+                sqlite3.Binary(vector),
+                content_hash,
+                self._timestamp(),
+                memory_id,
+            ))
+
+        return cursor.rowcount > 0
+
+    def get_embedding(self, memory_id):
+        """Return an embedding only when its memory is public."""
+        with self._connect() as connection:
+            row = connection.execute("""
+                SELECT e.*
+                FROM memory_embeddings AS e
+                JOIN memories AS m ON m.id = e.memory_id
+                WHERE e.memory_id = ? AND m.is_private = 0
+            """, (memory_id,)).fetchone()
+
+        return dict(row) if row else None
+
+    def list_embeddings(self, model_name=None):
+        """List embeddings belonging to public memories."""
+        query = """
+            SELECT e.*
+            FROM memory_embeddings AS e
+            JOIN memories AS m ON m.id = e.memory_id
+            WHERE m.is_private = 0
+        """
+        parameters = []
+
+        if model_name is not None:
+            query += " AND e.model_name = ?"
+            parameters.append(model_name)
+
+        query += " ORDER BY e.memory_id ASC"
+
+        with self._connect() as connection:
+            rows = connection.execute(query, parameters).fetchall()
+
+        return [dict(row) for row in rows]
+
+    def delete_embedding(self, memory_id):
+        """Delete the stored embedding for a memory."""
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM memory_embeddings WHERE memory_id = ?",
                 (memory_id,),
             )
 

@@ -104,3 +104,68 @@ def rank_memories(query, memories, limit=10):
         }
         for score, _, record in scored[:limit]
     ]
+
+
+def hybrid_rank_memories(query, memories, semantic_results=None, limit=10, rrf_k=60):
+    """Combine lexical and semantic rankings using Reciprocal Rank Fusion."""
+
+    if not isinstance(query, str) or not query.strip() or limit <= 0:
+        return []
+
+    if not memories:
+        return []
+
+    if rrf_k <= 0:
+        raise ValueError("rrf_k must be positive.")
+
+    records = []
+
+    for memory in memories:
+        record = {"content": memory} if isinstance(memory, str) else dict(memory)
+
+        if isinstance(record.get("content"), str) and record["content"].strip():
+            records.append(record)
+
+    if not records:
+        return []
+
+    def identity(record):
+        if record.get("id") is not None:
+            return ("id", record["id"])
+        return ("content", record["content"].casefold())
+
+    record_map = {identity(record): record for record in records}
+    fused_scores = {}
+
+    lexical_results = rank_memories(query, records, limit=len(records))
+
+    for rank, record in enumerate(lexical_results, start=1):
+        key = identity(record)
+        fused_scores[key] = fused_scores.get(key, 0.0) + 1 / (rrf_k + rank)
+
+    semantic_results = semantic_results or []
+    semantic_results = sorted(
+        semantic_results,
+        key=lambda item: item.get("score", 0.0),
+        reverse=True,
+    )
+
+    for rank, result in enumerate(semantic_results, start=1):
+        key = identity(result)
+
+        if key not in record_map:
+            continue
+
+        fused_scores[key] = fused_scores.get(key, 0.0) + 1 / (rrf_k + rank)
+
+    ranked = [
+        {
+            **record_map[key],
+            "hybrid_score": round(score, 8),
+        }
+        for key, score in fused_scores.items()
+    ]
+
+    ranked.sort(key=lambda item: item["hybrid_score"], reverse=True)
+
+    return ranked[:limit]

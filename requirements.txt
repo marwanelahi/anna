@@ -3,3 +3,7 @@ edge-tts==7.4.1
 python-dotenv==1.2.4
 fastapi==0.168.0
 uvicorn==0.56.0
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+sentence-transformers==6.3.0

@@ -1,6 +1,7 @@
 FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1
+ENV HF_HOME=/app/cache
 
 WORKDIR /app
 

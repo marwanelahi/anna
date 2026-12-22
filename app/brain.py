@@ -2,7 +2,8 @@ import re
 
 from app.providers.factory import create_provider
 from app.settings import settings
-from app.memory.retrieval import rank_memories
+from app.memory.retrieval import hybrid_rank_memories
+from app.memory.semantic_index import SemanticMemoryIndex
 
 MODEL = settings["model"]
 
@@ -29,6 +30,17 @@ Your purpose:
 """
 
 _provider = None
+_semantic_index = None
+
+
+def get_semantic_index():
+    """Create the semantic memory index only when it is needed."""
+    global _semantic_index
+
+    if _semantic_index is None:
+        _semantic_index = SemanticMemoryIndex()
+
+    return _semantic_index
 
 
 def get_provider():
@@ -71,7 +83,26 @@ def select_notes(notes, message=None, limit=30):
     if not message:
         return list(notes[-limit:])
 
-    ranked = rank_memories(message, notes, limit=limit)
+    semantic_results = []
+
+    try:
+        semantic_results = [
+            {"content": item["content"], "score": item["score"]}
+            for item in get_semantic_index().search(
+                message,
+                limit=len(notes),
+            )
+        ]
+    except Exception:
+        # Semantic retrieval must never break ordinary memory retrieval.
+        semantic_results = []
+
+    ranked = hybrid_rank_memories(
+        message,
+        notes,
+        semantic_results=semantic_results,
+        limit=limit,
+    )
     selected = [item["content"] for item in ranked]
 
     selected_set = set(selected)
